@@ -63,42 +63,21 @@ class _SideBarAnimatedState extends State<SideBarAnimated>
   late double _width;
   late double _height;
   late double sideBarItemHeight = 48;
-  double _itemIndex = 0.0;
+  int _itemIndex = 0;
   bool _minimize = false;
-  late AnimationController _animationController;
-  late Animation<double> floating;
 
   @override
   void initState() {
     if (widget.sidebarItems.isEmpty) {
       throw "Side bar Items Can't be empty";
     }
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 200),
-    )..addListener(() {
-      setState(() {});
-    });
-
-    floating = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.fastOutSlowIn,
-      ),
-    );
     super.initState();
   }
 
-  @override
-  void dispose() {
-    _animationController.dispose();
-    super.dispose();
-  }
-
-  ///Animation creator function
+  /// Change selected index
   void moveToNewIndex(int index) {
     setState(() {
-      _itemIndex = index.toDouble();
+      _itemIndex = index;
     });
     widget.onTap?.call(index);
   }
@@ -112,10 +91,9 @@ class _SideBarAnimatedState extends State<SideBarAnimated>
       curve: widget.curve,
       height: _height,
       margin: const EdgeInsets.all(20),
-      width:
-          _width >= widget.widthSwitch && !_minimize
-              ? widget.sideBarWidth
-              : widget.sideBarSmallWidth,
+      width: _width >= widget.widthSwitch && !_minimize
+          ? widget.sideBarWidth
+          : widget.sideBarSmallWidth,
       decoration: BoxDecoration(
         color: widget.sideBarColor,
         borderRadius: BorderRadius.circular(widget.borderRadius),
@@ -124,6 +102,7 @@ class _SideBarAnimatedState extends State<SideBarAnimated>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          /// Logo
           Padding(
             padding: EdgeInsets.only(
               left: _width >= widget.widthSwitch && !_minimize ? 20 : 18,
@@ -131,6 +110,8 @@ class _SideBarAnimatedState extends State<SideBarAnimated>
             ),
             child: Image.asset(widget.mainLogoImage, width: 48, height: 48),
           ),
+
+          /// Sidebar Items
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -140,85 +121,48 @@ class _SideBarAnimatedState extends State<SideBarAnimated>
                 right: _width >= widget.widthSwitch && !_minimize ? 20 : 18,
                 bottom: 24,
               ),
-              child: Column(
-                children: [
-                  SizedBox(
-                    height: 786.0,
-                    child: Stack(
-                      children: [
-                        ListView.separated(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          itemBuilder: (context, index) {
-                            return sideBarItem(
-                              textStyle: widget.textStyle,
-                              unSelectedTextColor: widget.unSelectedTextColor,
-                              widthSwitch: widget.widthSwitch,
-                              minimize: _minimize,
-                              height: sideBarItemHeight,
-                              hoverColor: widget.hoverColor,
-                              splashColor: widget.splashColor,
-                              highlightColor: widget.highlightColor,
-                              width: _width,
-                              icon:
-                                  widget.sidebarItems[index].iconUnselected ??
-                                  widget.sidebarItems[index].iconSelected,
-                              text: widget.sidebarItems[index].text,
-                              onTap: () => moveToNewIndex(index),
-                            );
-                          },
-                          separatorBuilder: (context, index) {
-                            if (index == widget.sidebarItems.length - 2 &&
-                                widget.settingsDivider) {
-                              return Divider(
-                                height: 12,
-                                thickness: 0.2,
-                                color: widget.dividerColor,
-                              );
-                            } else {
-                              return const SizedBox(height: 8);
-                            }
-                          },
-                          itemCount: widget.sidebarItems.length,
-                        ),
-                        AnimatedAlign(
-                          alignment: Alignment(0, -1 - (-0.152 * _itemIndex)),
-                          duration: widget.floatingAnimationDuration,
-                          curve: widget.curve,
-                          child: Container(
-                            height: sideBarItemHeight,
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: widget.animatedContainerColor,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                widget
-                                    .sidebarItems[_itemIndex.floor()]
-                                    .iconSelected,
-                                if (_width >= widget.widthSwitch && !_minimize)
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 12.0),
-                                    child: Text(
-                                      widget
-                                          .sidebarItems[_itemIndex.floor()]
-                                          .text,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: widget.textStyle,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (context, index) {
+                  bool isSelected = index == _itemIndex;
+                  return sideBarItem(
+                    textStyle: widget.textStyle,
+                    unSelectedTextColor: widget.unSelectedTextColor,
+                    widthSwitch: widget.widthSwitch,
+                    minimize: _minimize,
+                    height: sideBarItemHeight,
+                    hoverColor: widget.hoverColor,
+                    splashColor: widget.splashColor,
+                    highlightColor: widget.highlightColor,
+                    width: _width,
+                    icon: isSelected
+                        ? widget.sidebarItems[index].iconSelected
+                        : (widget.sidebarItems[index].iconUnselected ??
+                            widget.sidebarItems[index].iconSelected),
+                    text: widget.sidebarItems[index].text,
+                    isSelected: isSelected,
+                    onTap: () => moveToNewIndex(index),
+                  );
+                },
+                separatorBuilder: (context, index) {
+                  if (index == widget.sidebarItems.length - 2 &&
+                      widget.settingsDivider) {
+                    return Divider(
+                      height: 12,
+                      thickness: 0.2,
+                      color: widget.dividerColor,
+                    );
+                  } else {
+                    return const SizedBox(height: 8);
+                  }
+                },
+                itemCount: widget.sidebarItems.length,
               ),
             ),
           ),
+
+          /// Collapse/Expand button
           if (_width >= widget.widthSwitch)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
@@ -257,6 +201,7 @@ Widget sideBarItem({
   required Color unSelectedTextColor,
   required TextStyle textStyle,
   required Function() onTap,
+  required bool isSelected,
 }) {
   return Material(
     color: Colors.transparent,
@@ -267,8 +212,12 @@ Widget sideBarItem({
       hoverColor: hoverColor,
       splashColor: splashColor,
       highlightColor: highlightColor,
-      child: SizedBox(
+      child: Container(
         height: height,
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xff323232) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Row(
           children: [
             icon,
@@ -278,7 +227,9 @@ Widget sideBarItem({
                 child: Text(
                   text,
                   overflow: TextOverflow.clip,
-                  style: textStyle.copyWith(color: unSelectedTextColor),
+                  style: textStyle.copyWith(
+                    color: isSelected ? Colors.white : unSelectedTextColor,
+                  ),
                   textAlign: TextAlign.left,
                 ),
               ),
